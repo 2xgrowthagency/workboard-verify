@@ -112,6 +112,54 @@ class ReceiptFreshnessTests(GateFixture, unittest.TestCase):
         with self.assertRaises(ValueError):
             self.consume(receipt)
 
+    def test_consumption_rechecks_expiry_after_evaluation_completes(self):
+        receipt, _, _, _ = self.packet()
+        expiry = instant(receipt["expires_at"])
+        samples = iter((expiry - timedelta(seconds=1), expiry - timedelta(seconds=1),
+                        expiry + timedelta(seconds=1)))
+        with self.assertRaisesRegex(ValueError, "receipt expired during consumption"):
+            validate_receipt(receipt, self.m, self.evidence, self.target,
+                             report_bytes=report(self.m, receipt).encode(), clock=lambda: next(samples))
+
+    def test_precomputed_invalid_receipts_are_labelled_stale_without_reads_or_writes(self):
+        for cause in ("stale-target", "stale-session", "stale-evidence", "artifact-integrity"):
+            with self.subTest(cause=cause):
+                _, body, approval, transport = self.packet()
+                self.m["destinations"][-1]["authorized"] = False
+                original_manifest = copy.deepcopy(self.m)
+                original_now = self.now
+                target = copy.deepcopy(self.target)
+                artifact = self.m["artifacts"][0]
+                path = self.evidence / artifact["path"]
+                original_bytes = path.read_bytes()
+                try:
+                    if cause == "stale-target":
+                        target["revision"] = "changed"
+                    elif cause == "stale-session":
+                        self.now = instant(self.m["session"]["finished_at"]) + timedelta(seconds=self.m["freshness_seconds"] + 1)
+                    elif cause == "stale-evidence":
+                        artifact["captured_at"] = (instant(self.m["session"]["started_at"]) - timedelta(seconds=1)).isoformat()
+                    else:
+                        path.write_bytes(b"changed evidence")
+                    blocked = evaluate(self.m, self.evidence, target, now=self.now)
+                    self.assertIn(cause, [p["code"] for p in blocked["problems"]])
+                    self.now = original_now
+                    path.write_bytes(original_bytes)
+                    with patch.object(transport, "current_target", side_effect=AssertionError("unexpected target read")), \
+                            patch.object(gate, "evidence_bytes", side_effect=AssertionError("unexpected evidence read")):
+                        result = self.send(blocked, body, approval, transport)
+                        self.assertEqual("BLOCKED", result["verdict"])
+                        self.assertFalse(result["gate_cleared"])
+                        self.assertEqual(["stale", "stale", "not-authorized"],
+                                         [p["status"] for p in result["publication"]])
+                        self.assertTrue(all(p["reason"] for p in result["publication"] if p["status"] == "stale"))
+                        self.assertEqual(result, self.send(result, body, approval, transport))
+                    self.assertEqual(0, transport.writes)
+                finally:
+                    path.write_bytes(original_bytes)
+                    self.m = original_manifest
+                    self.now = original_now
+
     def test_expiry_during_publication_reads_prevents_send_and_reuse(self):
         for existing in (False, True):
             for phase in ("initial", "before-write"):

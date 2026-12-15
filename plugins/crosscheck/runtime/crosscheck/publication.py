@@ -45,12 +45,6 @@ def publish(manifest, receipt, evidence_root, transport, body, approval, *, repo
     validate_publication(result, manifest)
     statuses = {p["destination_id"]: p for p in result["publication"]}
     stale_codes = {"stale-target", "stale-session", "stale-evidence", "artifact-integrity"}
-    # A retry cannot erase an invalidation already observed for this run, even
-    # when the target or evidence bytes return to their original values.
-    if (any(p["status"] == "stale" for p in statuses.values())
-            or any(p["code"] in stale_codes for p in result["problems"])):
-        return result
-
     def changed(fresh):
         return (fresh["verdict"] != result["verdict"] or fresh["problems"] != result["problems"]
                 or any(p["code"] in stale_codes for p in fresh["problems"]))
@@ -63,6 +57,12 @@ def publish(manifest, receipt, evidence_root, transport, body, approval, *, repo
                 state.update(status="stale", reason="Result is stale. Reconcile any prior comment and request a fresh verifier.")
         fresh["publication"] = list(statuses.values())
         return bind_report(manifest, fresh)
+
+    # A retry cannot erase an invalidation already observed for this run, even
+    # when the target or evidence bytes return to their original values.
+    if (any(p["status"] == "stale" for p in statuses.values())
+            or any(p["code"] in stale_codes for p in result["problems"])):
+        return invalidate(result)
 
     def refresh(destination=None):
         # Destination lookup is also remote work. Read the live target and clock
