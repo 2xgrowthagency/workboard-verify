@@ -57,7 +57,7 @@ def evidence_bytes(root, artifact):
     return path.read_bytes()
 
 
-def evaluate(manifest, evidence_root, current_target, *, now=None):
+def evaluate(manifest, evidence_root, current_target, *, now=None, clock=utc_now):
     """Consume independently collected observations, never run producer commands.
 
     Session attestations and current_target must come from a trusted fresh verifier
@@ -65,7 +65,8 @@ def evaluate(manifest, evidence_root, current_target, *, now=None):
     """
     validate(manifest, "evidence-manifest")
     validate(current_target, "target")
-    now = now or utc_now()
+    read_clock = (lambda: now) if now is not None else clock
+    now = read_clock()
     if now.tzinfo is None:
         raise ValueError("clock requires a timezone")
     session = manifest["session"]
@@ -118,6 +119,14 @@ def evaluate(manifest, evidence_root, current_target, *, now=None):
             continue
         if artifact["origin"] == "verifier" and artifact["session_id"] == session["verifier_id"]:
             valid.add(aid)
+
+    # Evidence I/O can outlive the admission timestamp. Invalidate before counts
+    # are derived so every criterion reflects expiry during collection reads.
+    now = read_clock()
+    if now.tzinfo is None:
+        raise ValueError("clock requires a timezone")
+    if not (start <= finish <= now <= expiry) and not any(p["code"] == "stale-session" for p in problems):
+        problems.append(problem("stale-session"))
 
     totals = {lane: dict(total=0, passed=0, failed=0, blocked=0) for lane in ("required", "advisory")}
     for cid, criterion in criteria.items():
@@ -176,17 +185,33 @@ def evaluate(manifest, evidence_root, current_target, *, now=None):
     return receipt
 
 
-def validate_receipt(receipt, manifest, evidence_root, current_target, *, report_bytes, now=None):
+def validate_publication(receipt, manifest):
+    """Delivery claims must agree with authorization and product clearance."""
+    destinations = unique(manifest["destinations"])
+    states = unique(receipt["publication"], "destination_id")
+    if states.keys() != destinations.keys():
+        raise ValueError("receipt publication destinations differ")
+    for did, state in states.items():
+        if state["status"] == "published":
+            location = state["comment_locator"]
+            if not destinations[did]["authorized"] or not isinstance(location, str) or not location.strip():
+                raise ValueError("published receipt requires authorization and a durable location")
+        if state["status"] == "stale" and (receipt["verdict"] != "BLOCKED" or receipt["gate_cleared"]):
+            raise ValueError("stale publication cannot clear the gate")
+
+
+def validate_receipt(receipt, manifest, evidence_root, current_target, *, report_bytes, now=None, clock=utc_now):
     """A stored PASS is never consumed by trusting its boolean alone."""
     validate(receipt, "crosscheck-receipt")
     validate_report(manifest, receipt, report_bytes)
-    expected = evaluate(manifest, evidence_root, current_target, now=now)
+    validate_publication(receipt, manifest)
+    expected = evaluate(manifest, evidence_root, current_target, now=now, clock=clock)
     for key in ("packet_id", "target_sha256", "manifest_sha256", "verifier_id", "verdict", "gate_cleared", "meaning", "problems", "expires_at", "criterion_totals"):
         if receipt[key] != expected[key]:
             raise ValueError(f"receipt no longer valid: {key}")
-    if not instant(manifest["session"]["finished_at"]) <= instant(receipt["evaluated_at"]) <= (now or utc_now()):
+    consumed_at = now if now is not None else clock()
+    if consumed_at > instant(receipt["expires_at"]):
+        raise ValueError("receipt expired during consumption")
+    if not instant(manifest["session"]["finished_at"]) <= instant(receipt["evaluated_at"]) <= consumed_at:
         raise ValueError("invalid receipt evaluation time")
-    expected_destinations = {p["destination_id"] for p in expected["publication"]}
-    if set(unique(receipt["publication"], "destination_id")) != expected_destinations:
-        raise ValueError("receipt publication destinations differ")
     return expected["gate_cleared"]

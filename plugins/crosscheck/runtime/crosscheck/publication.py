@@ -3,7 +3,7 @@ import copy
 import hashlib
 from typing import Protocol
 
-from .gate import evaluate, validate, validate_receipt, fingerprint, utc_now
+from .gate import evaluate, validate, validate_receipt, validate_publication, fingerprint, utc_now
 from .report import bind_report, validate_report
 
 
@@ -42,10 +42,10 @@ def publish(manifest, receipt, evidence_root, transport, body, approval, *, repo
     result = copy.deepcopy(receipt)
     validate(result, "crosscheck-receipt")
     validate_report(manifest, result, report_bytes)
+    validate_publication(result, manifest)
     statuses = {p["destination_id"]: p for p in result["publication"]}
-
+    stale_codes = {"stale-target", "stale-session", "stale-evidence", "artifact-integrity"}
     def changed(fresh):
-        stale_codes = {"stale-target", "stale-session", "stale-evidence", "artifact-integrity"}
         return (fresh["verdict"] != result["verdict"] or fresh["problems"] != result["problems"]
                 or any(p["code"] in stale_codes for p in fresh["problems"]))
 
@@ -58,12 +58,18 @@ def publish(manifest, receipt, evidence_root, transport, body, approval, *, repo
         fresh["publication"] = list(statuses.values())
         return bind_report(manifest, fresh)
 
+    # A retry cannot erase an invalidation already observed for this run, even
+    # when the target or evidence bytes return to their original values.
+    if (any(p["status"] == "stale" for p in statuses.values())
+            or any(p["code"] in stale_codes for p in result["problems"])):
+        return invalidate(result)
+
     def refresh(destination=None):
         # Destination lookup is also remote work. Read the live target and clock
         # AFTER it; no frozen invocation timestamp may outlive remote pagination.
         admitted = destination is None or transport.verify_destination(destination, manifest["target"])
         current = transport.current_target()
-        fresh = evaluate(manifest, evidence_root, current, now=clock())
+        fresh = evaluate(manifest, evidence_root, current, clock=clock)
         if changed(fresh):
             return invalidate(fresh)
         if not admitted:
@@ -71,11 +77,10 @@ def publish(manifest, receipt, evidence_root, transport, body, approval, *, repo
         return None
 
     current = transport.current_target()
-    now = clock()
-    fresh = evaluate(manifest, evidence_root, current, now=now)
+    fresh = evaluate(manifest, evidence_root, current, clock=clock)
     if changed(fresh):
         return invalidate(fresh)
-    validate_receipt(result, manifest, evidence_root, current, report_bytes=report_bytes, now=now)
+    validate_receipt(result, manifest, evidence_root, current, report_bytes=report_bytes, clock=clock)
     marker = f"<!-- crosscheck-result:{manifest['packet_id']}:{fingerprint(manifest['target'])} -->"
     old_marker = marker.replace("crosscheck-result:", "final-boss-result:", 1)
     if not any(body.startswith(prefix + "\n") and f"{brand}: {result['verdict']}" in body
