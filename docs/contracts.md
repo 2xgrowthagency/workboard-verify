@@ -93,6 +93,16 @@ operation at the gate. Hashes provide binding, not signatures or authentication.
 The caller must protect the receipt, criteria and readback sources from producers.
 Any push, rebase, deployment, evidence refresh, material config/tool change or
 expired session requires a fresh verifier run. There is no automatic repair loop.
+Evaluation samples its callable clock again after evidence reads; expiry during
+those reads blocks every criterion. Receipt consumption checks expiry again before
+returning clearance. Explicit `now` remains a fixed historical evaluation time for
+fixtures; runtime callers use the live default clock or an injected callable clock.
+
+Publication validation checks semantics as well as destination IDs and report
+binding. A `published` entry requires manifest authorization and a nonblank durable
+comment location. A `stale` entry requires BLOCKED, never a cleared PASS, even when
+the report digest matches. Legitimate `pending`, `failed` and `not-authorized`
+entries do not by themselves change the product verdict.
 
 `qa-report.md` retains the v0.2.1 field names, including RESULT, MODE, SCOPE, INTENT,
 INDEPENDENCE, TARGET_FINGERPRINT, EVIDENCE_SNAPSHOT, CRITERIA_MATRIX, FINDINGS,
@@ -140,6 +150,10 @@ argument has been replaced by a callable `clock` for deterministic tests only.
 A known-stale result returns BLOCKED with `stale` publication status and preserves
 any returned comment location for owner reconciliation. It does not automatically
 send an unreviewed replacement message or claim current publication success.
+Retrying that known-invalidated receipt returns it unchanged without transport
+writes, including after an A→B→A rollback. Re-reading the original bytes or target
+cannot clear the recorded invalidation. Only a fresh verifier run can produce a
+replacement clearance; existing locations remain available for reconciliation.
 
 These checks cannot atomically lock a remote target against a concurrent push or
 deployment. A mutation after the last read, or a write/readback timeout, may still
