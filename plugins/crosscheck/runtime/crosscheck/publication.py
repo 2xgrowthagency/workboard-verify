@@ -83,8 +83,13 @@ def publish(manifest, receipt, evidence_root, transport, body, approval, *, repo
     validate_receipt(result, manifest, evidence_root, current, report_bytes=report_bytes, clock=clock)
     marker = f"<!-- crosscheck-result:{manifest['packet_id']}:{fingerprint(manifest['target'])} -->"
     old_marker = marker.replace("crosscheck-result:", "final-boss-result:", 1)
-    if not any(body.startswith(prefix + "\n") and f"{brand}: {result['verdict']}" in body
-               for prefix, brand in ((marker, "Crosscheck"), (old_marker, "Final Boss"))):
+    # Later prose can quote an earlier result. Only the headline states this verdict.
+    first_line, _, remainder = body.partition("\n")
+    headline = remainder.partition("\n")[0].partition(" — ")[0]
+    if (first_line, headline) not in (
+        (marker, f"Crosscheck: {result['verdict']}"),
+        (old_marker, f"Final Boss: {result['verdict']}"),
+    ):
         raise ValueError("summary verdict/binding differs from receipt")
     if approval.get("body_sha256") != hashlib.sha256(body.encode()).hexdigest() or approval.get("reviewed") is not True:
         raise ValueError("the exact comment body needs explicit privacy and communication review")
