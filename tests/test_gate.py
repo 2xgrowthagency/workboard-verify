@@ -219,6 +219,19 @@ class PublicationTests(GateFixture, unittest.TestCase):
         with self.assertRaises(ValueError): publish(self.m, receipt, self.evidence, t, body + "unreviewed", approval, report_bytes=report(self.m, receipt).encode(), clock=lambda: self.now)
         self.assertEqual({}, t.comments)
 
+    def test_reviewed_summary_must_lead_with_the_receipt_verdict(self):
+        for status, headline in (("fail", "PASS"), ("blocked", "PASS"), ("pass", "PASSED")):
+            with self.subTest(status=status, headline=headline):
+                self.m["checks"][0]["status"] = status
+                receipt, body, approval, transport = self.publish_setup()
+                marker, _, details = body.partition("\n")
+                body = f"{marker}\nCrosscheck: {headline}\n\nPrevious result: {details}"
+                approval["body_sha256"] = hashlib.sha256(body.encode()).hexdigest()
+                with self.assertRaisesRegex(ValueError, "summary verdict"):
+                    publish(self.m, receipt, self.evidence, transport, body, approval,
+                            report_bytes=report(self.m, receipt).encode(), clock=lambda: self.now)
+                self.assertEqual(0, transport.writes)
+
     def test_target_changed_before_comment_invalidates_pass(self):
         receipt, body, approval, t = self.publish_setup(); t.target = {**self.target, "revision": "new"}
         result = publish(self.m, receipt, self.evidence, t, body, approval, report_bytes=report(self.m, receipt).encode(), clock=lambda: self.now)

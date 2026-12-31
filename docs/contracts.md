@@ -134,8 +134,14 @@ next owner/action and whether a human needs to act. A worker notice is informati
 not a repair dispatch. FAIL is routed by the owner to one bounded repair assignment;
 a changed target receives a fresh verifier. BLOCKED names the exact unblock owner/action.
 
-The stable marker binds packet plus target digest. The publisher searches owned
-comments, skips identical text, updates changed text and reconciles after timeouts.
+The stable marker binds packet plus target digest. The next line must start with
+`Crosscheck: PASS`, `Crosscheck: FAIL` or `Crosscheck: BLOCKED` matching the receipt.
+End the line there or append ` — ` and the explanation. Legacy retries pair the
+old marker with the corresponding `Final Boss` headline. A verdict quoted later
+in the summary cannot satisfy this check.
+
+The publisher searches owned comments, skips identical text, updates changed
+text and reconciles after timeouts.
 The GitHub transport paginates all comments and checks immutable author ID. Older
 `independent-qa-result` and `workboard-qa-result` markers are recognized when their
 packet/target IDs exactly match the new fingerprint. Other historical marker
