@@ -49,6 +49,8 @@ Refuses to overwrite an existing `.venv-crosscheck`.
 
 Skills are separate from the Python runtime. Run from a reviewed checkout.
 
+In Infinitary, [`make-no-mistakes` is superseded](docs/migration.md): use Careful for independent review and request Crosscheck separately for hands-on QA.
+
 ### Codex
 
 Needs a Codex CLI with `codex plugin marketplace add` and `codex plugin add`

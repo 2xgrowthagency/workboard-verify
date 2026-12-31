@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- In Infinitary, use Careful for independent review and request Crosscheck
+  separately for hands-on QA. They [replace `make-no-mistakes`](docs/migration.md)
+  without dropping risk-based checks. Outside Infinitary the wrapper still
+  applies.
+
 ## 0.3.0-rc.1 — candidate, not released
 
 Approved Crosscheck naming:
