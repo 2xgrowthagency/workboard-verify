@@ -1,10 +1,24 @@
 # Migration and compatibility
 
+## `make-no-mistakes` is superseded in Infinitary
+
+In Infinitary, even when an older request names the wrapper, keep the same
+[risk-based checks](../plugins/crosscheck/skills/make-no-mistakes/SKILL.md#2-select-proportionate-checks):
+
+- Use Careful for independent review of the work and the builder's evidence.
+- For risky work, UI changes or other required hands-on QA, request Crosscheck
+  separately. A fresh, read-only verifier tests the exact finished version.
+
+Careful does not run Crosscheck. Even small UI changes need a live browser
+journey and visual and interaction evidence. Recheck changed versions with
+fresh evidence. Missing required proof blocks QA. No installed copy changes
+automatically.
+
 ## workboard-verify umbrella
 
 The project is now `2xgrowthagency/workboard-verify`, retaining the same repository
-identity and history. `$make-no-mistakes` is the risk-proportionate 2x entrypoint;
-`$crosscheck` remains the independent verifier. Both ship in the existing
+identity and history. Outside Infinitary, `$make-no-mistakes` remains the risk-proportionate
+2x entrypoint; `$crosscheck` remains the independent verifier. Both ship in the existing
 `crosscheck@independent-qa-agent` plugin. The marketplace's visible name changes;
 its identifier, existing plugin names, runtime commands and receipt schemas do not.
 
