@@ -7,12 +7,13 @@ description: "Superseded in Infinitary: use Careful for independent review and C
 
 > **Superseded in Infinitary, including explicit requests for this skill.**
 >
-> In Infinitary, keep the risk and complexity checks in step 2. Use Careful for independent review of the work and the builder's evidence. Do not run this wrapper as an additional pipeline.
-> For risky work, UI changes or other required hands-on QA, request [Crosscheck](../crosscheck/SKILL.md) separately. A fresh, read-only verifier must exercise the finished version. Careful alone cannot satisfy this requirement. Return BLOCKED if required QA or evidence is unavailable.
+> In Infinitary, keep the risk and complexity checks in step 2. Use Careful for independent review of the work and the builder's evidence. Do not run this wrapper as a separate workflow.
+> Run Kun Chen's separate `no-mistakes` pipeline when step 2 calls for it, the repository is eligible and the run is authorized.
+> Whenever step 2 calls for independent QA, request [Crosscheck](../crosscheck/SKILL.md) separately. A fresh, read-only verifier must exercise the finished version. Careful alone cannot satisfy this requirement. Return BLOCKED if required QA or evidence is unavailable.
 > Even small UI changes require a live browser journey and the visual and interaction evidence in step 4. If the version changes, discard the old verdict and recheck the new version with fresh evidence.
 >
-> Outside Infinitary, follow the full workflow below unchanged. Kun Chen's `no-mistakes` remains separate.
-> The 2x maintainers own this migration. Existing installed copies do not change automatically. For rollback, see the wrapper at `6bdf259`; changing an installation requires separate approval.
+> Outside Infinitary, follow the full workflow below unchanged.
+> The 2x maintainers own this migration. For rollback, see the wrapper at `6bdf259`; changing an installation requires separate approval.
 
 Use when the user says “make no mistakes”, invokes `$make-no-mistakes`, or requests risk-proportionate verification before completed-issue closure or PR merge. This is the 2x umbrella workflow, not Kun Chen's `no-mistakes` skill or CLI. Crosscheck remains the independent verification engine.
 

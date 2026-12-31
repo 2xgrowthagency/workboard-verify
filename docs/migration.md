@@ -3,16 +3,21 @@
 ## `make-no-mistakes` is superseded in Infinitary
 
 In Infinitary, even when an older request names the wrapper, keep the same
-[risk-based checks](../plugins/crosscheck/skills/make-no-mistakes/SKILL.md#2-select-proportionate-checks):
+[risk-based checks in step 2](../plugins/crosscheck/skills/make-no-mistakes/SKILL.md#2-select-proportionate-checks):
 
 - Use Careful for independent review of the work and the builder's evidence.
-- For risky work, UI changes or other required hands-on QA, request Crosscheck
-  separately. A fresh, read-only verifier tests the exact finished version.
+- Run Kun Chen's separate `no-mistakes` pipeline when step 2 calls for it,
+  the repository is eligible and the run is authorized.
+- Whenever step 2 calls for independent QA, request Crosscheck separately.
+  A fresh, read-only verifier tests the exact finished version.
 
 Careful does not run Crosscheck. Even small UI changes need a live browser
 journey and visual and interaction evidence. Recheck changed versions with
-fresh evidence. Missing required proof blocks QA. No installed copy changes
-automatically.
+fresh evidence. Missing required proof blocks QA.
+
+If you added the marketplace to Codex from GitHub, Codex can update the plugin
+at startup when the tracked branch changes, even without a release. This does
+not update copies installed from a local checkout or by the Claude Code script.
 
 ## workboard-verify umbrella
 
