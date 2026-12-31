@@ -12,11 +12,18 @@
 - Base revision: `<commit or expected state>`
 - Target revision: `<commit, artifact hash, or deployment ID>`
 
+## Original intent
+
+- Request: `<verbatim user or owner request>`
+- Exclusions: `<explicit out-of-scope items or none>`
+
 ## Acceptance criteria
 
-1. `<observable criterion>`
-2. `<observable criterion>`
-3. `<observable criterion>`
+Criteria are required unless explicitly labeled `(advisory)`:
+
+1. `<observable required criterion>`
+2. `<observable required criterion>`
+3. `<observable required criterion or (advisory) criterion>`
 
 ## Required lanes
 
