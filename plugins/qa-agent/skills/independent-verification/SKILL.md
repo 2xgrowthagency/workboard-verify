@@ -1,9 +1,18 @@
 ---
 name: independent-verification
-description: Independently verifies completed code, browser or UI work, documents, data artifacts, and operational proof. Use after a builder reports completion or whenever an agent must return PASS, FAIL, or BLOCKED from raw evidence without treating the builder's conclusions as truth.
+description: Superseded by crosscheck. Use only when a task names this older skill or Crosscheck is unavailable. Independently verifies completed work from raw evidence and returns PASS, FAIL, or BLOCKED.
 ---
 
 # Independent Verification
+
+> **Superseded by [Crosscheck](https://github.com/2xgrowthagency/workboard-verify/tree/main/plugins/crosscheck/skills/crosscheck).** Use `crosscheck` for new verification.
+>
+> - **If a task names this skill:** use Crosscheck. If Crosscheck is not available, follow the contract below without installing or updating any skill on your own. Never skip the check, and return `BLOCKED` (never an inspection-only `PASS`) when required tests or checks cannot be executed.
+> - **What differs:** Crosscheck also covers decisions and QA processes, separates required from advisory checks, and can write a receipt that expires when the target changes. Crosscheck does not include an advertising-account checklist; keep the personal `workboard-qa-agent` plugin's checklist for ad-account changes.
+> - **Result comments:** Crosscheck reconciles this skill's `independent-qa-result` comments only on an exact packet ID and target SHA-256 fingerprint match (`<!-- independent-qa-result:<packet_id>:<target_sha256> -->`); comments using other target IDs require owner reconciliation.
+> - **Existing copies:** If you added the marketplace to Codex from GitHub, Codex can refresh the plugin at startup when the tracked branch changes, even without a release. Copies installed from a local checkout or by the Claude Code script do not update automatically. Installing or changing a local copy needs its owner's approval.
+> - **Migration owner:** the maintainers of `2xgrowthagency/workboard-verify`.
+> - **Rollback:** the version before this notice is at commit `6bdf259`. Removing this skill needs a separate decision.
 
 Act as a separate verifier, not a second orchestrator and not a repair worker. Treat builder summaries, screenshots, test claims, and completion statements as hypotheses. Reproduce the required checks and inspect the underlying artifacts directly.
 

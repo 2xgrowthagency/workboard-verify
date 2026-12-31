@@ -31,7 +31,7 @@ Kun Chen's upstream `no-mistakes` skill/CLI is a separate dependency, invoked
 conditionally for eligible and authorized substantial or risky code work.
 The umbrella never edits that upstream skill or claims automatic cross-project
 enforcement. Claude users install Crosscheck first, then the umbrella using the
-explicit `make-no-mistakes` installer name. Existing install defaults are unchanged.
+explicit `make-no-mistakes` installer name. The installer's default is now `crosscheck`.
 
 ## Historical Crosscheck migration
 
@@ -66,9 +66,11 @@ There was no `v0.2.1` Git ref at audit time. The personal repository is untouche
 
 ## Existing users
 
-- `independent-verification`: keep the current skill. Its Claude installer copies
-  the same bytes and refuses to overwrite local changes. The new runtime is an
-  explicit additional installation, not a silent behavioral upgrade.
+- `independent-verification`: superseded by `crosscheck` and kept as a fallback.
+  The Claude installer copies it only when named and refuses to overwrite local
+  changes; Codex GitHub marketplace installs can still refresh at startup as
+  noted above. The new runtime is an explicit additional installation, not a
+  silent behavioral upgrade.
 - `qa-agent@independent-qa-agent`: the original plugin path, name and skill remain.
   Marketplace display changes do not change the installed identifier.
 - `workboard-qa-agent@workboard-qa-agent`: the personal installation is not edited,
@@ -115,8 +117,8 @@ The approved Skill Workshop package supplies
 managed source. Procedural corrections must go through the owning Workshop
 flow; do not directly edit the generated package.
 
-The canonical plugin points to `./skills/`. The Claude installer accepts the
-explicit `crosscheck` name and rejects an incomplete package before writing.
+The canonical plugin points to `./skills/`. The Claude installer defaults to
+`crosscheck` (and accepts it explicitly) and rejects an incomplete package before writing.
 Both platforms retain the legacy invocation. See the
 [instruction discovery check](integrations.md#instruction-discovery) for the
 separate harness acceptance boundary.

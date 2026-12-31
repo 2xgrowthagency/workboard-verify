@@ -2,13 +2,13 @@
 set -eu
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-  echo "Usage: $0 /path/to/target-project [independent-verification|crosscheck|make-no-mistakes]" >&2
+  echo "Usage: $0 /path/to/target-project [crosscheck|independent-verification|make-no-mistakes]" >&2
   exit 2
 fi
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_dir=$(dirname -- "$script_dir")
-skill_name=${2:-independent-verification}
+skill_name=${2:-crosscheck}
 case "$skill_name" in
   independent-verification) source_dir="$repo_dir/plugins/qa-agent/skills/independent-verification" ;;
   crosscheck)

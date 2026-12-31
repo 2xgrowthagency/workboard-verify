@@ -68,22 +68,27 @@ def main():
         project = root / "project with spaces"; project.mkdir()
         run([ROOT / "scripts/install-claude-skill.sh", project, "make-no-mistakes"], expected=2)
         assert list(project.iterdir()) == [], "missing verifier must refuse without writes"
-        run([ROOT / "scripts/install-claude-skill.sh", project])
+        run([ROOT / "scripts/install-claude-skill.sh", project, "independent-verification"])
         source = ROOT / "plugins/qa-agent/skills/independent-verification"
         installed = project / ".claude/skills/independent-verification"
         assert digest_tree(source) == digest_tree(installed)
         (installed / "user-note.md").write_text("preserve me")
         before = digest_tree(installed)
-        run([ROOT / "scripts/install-claude-skill.sh", project], expected=1)
+        run([ROOT / "scripts/install-claude-skill.sh", project, "independent-verification"], expected=1)
         assert before == digest_tree(installed)
-        run([ROOT / "scripts/install-claude-skill.sh", project, "crosscheck"])
+        # Default install selects the maintained Crosscheck verifier.
+        run([ROOT / "scripts/install-claude-skill.sh", project])
         canonical = project / ".claude/skills/crosscheck"
         assert digest_tree(ROOT / "plugins/crosscheck/skills/crosscheck") == digest_tree(canonical)
         (canonical / "user-note.md").write_text("preserve canonical notes")
         canonical_before = digest_tree(canonical)
+        run([ROOT / "scripts/install-claude-skill.sh", project], expected=1)
         run([ROOT / "scripts/install-claude-skill.sh", project, "crosscheck"], expected=1)
         assert canonical_before == digest_tree(canonical)
         assert before == digest_tree(installed)
+        explicit_project = root / "explicit crosscheck"; explicit_project.mkdir()
+        run([ROOT / "scripts/install-claude-skill.sh", explicit_project, "crosscheck"])
+        assert digest_tree(ROOT / "plugins/crosscheck/skills/crosscheck") == digest_tree(explicit_project / ".claude/skills/crosscheck")
         run([ROOT / "scripts/install-claude-skill.sh", project, "make-no-mistakes"])
         wrapper = project / ".claude/skills/make-no-mistakes"
         assert digest_tree(ROOT / "plugins/crosscheck/skills/make-no-mistakes") == digest_tree(wrapper)
