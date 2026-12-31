@@ -1,15 +1,50 @@
-# workboard-verify
+# Crosscheck
 
-QA skills and an offline verification CLI (`crosscheck`) that match checks to
-change risk and verify evidence against the exact version under review.
+**Independent QA for AI-built software.**
 
-**Who it's for:** Developers and reviewers who want quick checks for small edits
-and reproducible, evidence-backed verification for riskier changes.
+Your coding agent says checkout works. Have a second agent try it on mobile
+and desktop before you ship. With the [Crosscheck skill](plugins/crosscheck/skills/crosscheck/SKILL.md),
+a fresh, read-only agent tests the finished version instead of just reviewing
+the builder’s proof.
 
-**Requirements:** Git, a POSIX shell, Python 3.11+ (`venv`, `pip`), and network
-access for Python dependencies. Codex or Claude Code is optional (skills only).
+## What a consent recheck proved
+
+After a cookie consent fix, a verifier checked all 59 pages with JavaScript
+on and off. None sent optional tracking requests before consent. All 10
+required criteria passed, and the Crosscheck CLI verified the `PASS` receipt
+for that version.
+
+## Why 47 passing checks still meant `BLOCKED`
+
+In one review, an agent using the Crosscheck skill verified a site preview at
+three screen widths. All 47 browser assertions passed. But the full workflow
+required a separate browser the agent wasn’t allowed to launch. Connecting to
+an existing browser could expose other sessions. The agent reported `BLOCKED`
+rather than treating a working preview as proof of the whole workflow.
+The Crosscheck CLI couldn’t run, so this was the agent’s verdict, not a
+CLI-validated result.
+
+## How to use it
+
+1. Finish the work and run the usual tests and reviews.
+2. [Install the Crosscheck skill](#skill-setup) if needed. Give a fresh agent
+   the [request and criteria](examples/qa-packet.md) and read-only access to
+   the exact version. Ask: “Crosscheck this finished version against the request.”
+3. On `FAIL`, have the builder fix the problem and ask for a fresh check.
+   `BLOCKED` means the verifier couldn’t complete a required check or prove
+   the result. Only `PASS` clears that version, and a change or expired
+   evidence means you need a new check.
+
+**Use it for** sign-in, checkout, consent, data or advice people will act on.
+**Skip it for** typos and small copy edits in docs unless your project requires it.
+
+You or your workflow start the verifier. The offline `crosscheck` CLI checks
+the evidence, not the product. It doesn’t launch an agent or run your tests.
 
 ## Quickstart
+
+**CLI requirements:** Git, a POSIX shell, Python 3.11+ (`venv`, `pip`), and
+network access for Python dependencies. For hands-on QA, see [skill setup](#skill-setup).
 
 Install the `crosscheck` CLI (`0.3.0-rc.1`) from source into a new venv (no
 model account required):
@@ -45,7 +80,7 @@ Refuses to overwrite an existing `.venv-crosscheck`.
 - Replacing Kun Chen's upstream `no-mistakes` skill or CLI (installed and
   authorized separately).
 
-## Optional skill setup
+## Skill setup
 
 Skills are separate from the Python runtime. Run from a reviewed checkout.
 
