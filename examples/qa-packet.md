@@ -46,4 +46,4 @@
 
 ## Requested output
 
-Use the `independent-verification` skill and return the exact QA report contract with one verdict: `PASS`, `FAIL`, or `BLOCKED`.
+Use the `crosscheck` skill and return the exact QA report contract with one verdict: `PASS`, `FAIL`, or `BLOCKED`.

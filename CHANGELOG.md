@@ -6,6 +6,12 @@
   separately for hands-on QA. They [replace `make-no-mistakes`](docs/migration.md)
   without dropping risk-based checks. Outside Infinitary the wrapper still
   applies.
+- Use `crosscheck` instead of `independent-verification`. The older skill stays as a
+  [fallback](docs/migration.md#existing-users). Local and Claude-script copies do not
+  update automatically; Codex GitHub marketplace installs can refresh at startup when
+  the tracked branch changes.
+- `install-claude-skill.sh` installs `crosscheck` when you do not name a skill; older
+  skill names remain accepted.
 
 ## 0.3.0-rc.1 — candidate, not released
 
